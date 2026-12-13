@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quanxiaoha.xiaohashu.data.align.domain.mapper.SelectMapper">
+    <select id="selectBatchFromDataAlignFollowingCountTempTable" resultType="long">SELECT user_id FROM `t_data_align_following_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+    <select id="selectBatchFromDataAlignFansCountTempTable" resultType="long">SELECT user_id FROM `t_data_align_fans_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+    <select id="selectBatchFromDataAlignNoteCollectCountTempTable" resultType="long">SELECT note_id FROM `t_data_align_note_collect_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+    <select id="selectBatchFromDataAlignUserCollectCountTempTable" resultType="long">SELECT user_id FROM `t_data_align_user_collect_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+    <select id="selectBatchFromDataAlignUserLikeCountTempTable" resultType="long">SELECT user_id FROM `t_data_align_user_like_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+    <select id="selectBatchFromDataAlignNotePublishCountTempTable" resultType="long">SELECT user_id FROM `t_data_align_note_publish_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+    <select id="selectBatchFromDataAlignNoteLikeCountTempTable" resultType="long">SELECT note_id FROM `t_data_align_note_like_count_temp_${tableNameSuffix}` ORDER BY id LIMIT #{batchSize}</select>
+
+    <select id="selectCountFromFollowingTableByUserId" resultType="int">SELECT COUNT(*) FROM t_following WHERE user_id = #{userId}</select>
+    <select id="selectCountFromFansTableByUserId" resultType="int">SELECT COUNT(*) FROM t_fans WHERE user_id = #{userId}</select>
+    <select id="selectCountFromNoteCollectTableByNoteId" resultType="int">SELECT COUNT(*) FROM t_note_collection WHERE note_id = #{noteId} AND status = 1</select>
+    <select id="selectUserReceivedCollectCountByUserId" resultType="int">
+        SELECT COUNT(*) FROM t_note_collection c INNER JOIN t_note n ON n.id = c.note_id
+        WHERE n.creator_id = #{userId} AND c.status = 1 AND n.status = 1
+    </select>
+    <select id="selectUserReceivedLikeCountByUserId" resultType="int">
+        SELECT COUNT(*) FROM t_note_like l INNER JOIN t_note n ON n.id = l.note_id
+        WHERE n.creator_id = #{userId} AND l.status = 1 AND n.status = 1
+    </select>
+    <select id="selectNotePublishCountByUserId" resultType="int">SELECT COUNT(*) FROM t_note WHERE creator_id = #{userId} AND status = 1</select>
+    <select id="selectCountFromNoteLikeTableByNoteId" resultType="int">SELECT COUNT(*) FROM t_note_like WHERE note_id = #{noteId} AND status = 1</select>
+</mapper>

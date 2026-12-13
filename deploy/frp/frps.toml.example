@@ -1,0 +1,13 @@
+# FRP 公网服务端配置模板；部署前请替换强密码和 token。
+bindAddr = "0.0.0.0"
+bindPort = 7000
+
+webServer.addr = "0.0.0.0"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "REPLACE_WITH_ADMIN_PASSWORD"
+
+auth.method = "token"
+auth.token = "REPLACE_WITH_SHARED_RANDOM_TOKEN"
+log.level = "warn"
+log.to = "/var/log/frp/frps.log"

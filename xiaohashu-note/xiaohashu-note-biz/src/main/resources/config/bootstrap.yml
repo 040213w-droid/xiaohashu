@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: xiaohashu-note
+  profiles:
+    active: dev
+  cloud:
+    openfeign:
+      sentinel:
+        enabled: true # 开启 Feign 的 Sentinel 熔断降级
+    nacos:
+      discovery:
+        enabled: true
+        group: DEFAULT_GROUP
+        namespace: f23f595c-598b-4874-b141-f8bb19e281fb
+        server-addr: 127.0.0.1:8848

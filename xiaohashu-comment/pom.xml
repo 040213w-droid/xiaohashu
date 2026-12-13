@@ -1,0 +1,23 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu</artifactId>
+        <!-- 当前工程未启用 Maven CI Friendly 父 POM 解析，需使用实际版本。 -->
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>xiaohashu-comment</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+
+    <!-- 子模块管理 -->
+    <modules>
+        <module>xiaohashu-comment-api</module>
+        <module>xiaohashu-comment-biz</module>
+    </modules>
+
+    <!-- 项目描述 -->
+    <description>评论服务</description>
+</project>

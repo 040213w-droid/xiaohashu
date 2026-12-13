@@ -1,0 +1,16 @@
+package com.quanxiaoha.xiaohashu.note.biz.config;
+
+import org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+
+/**
+ * @description: RocketMQ 配置
+ **/
+@Configuration
+//手动引入一下自动配置类
+@Import(RocketMQAutoConfiguration.class)
+public class RocketMQConfig {
+}
+
+

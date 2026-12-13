@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
+<properties>
+    <comment>IK Analyzer 扩展配置</comment>
+
+    <!-- 教程第 21.7 节：用户自定义扩展词典 -->
+    <entry key="ext_dict">custom/mydict.dic</entry>
+
+    <!-- 教程第 21.7 节：用户自定义扩展停用词词典 -->
+    <entry key="ext_stopwords">custom/ext_stopword.dic</entry>
+
+    <!-- 教程第 21.8 节：由搜索服务提供的远程热更新扩展词典 -->
+    <entry key="remote_ext_dict">http://host.docker.internal:8092/search/ext/dict</entry>
+</properties>

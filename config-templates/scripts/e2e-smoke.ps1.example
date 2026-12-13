@@ -1,0 +1,182 @@
+param(
+    [Parameter(Mandatory)][long]$TestUserId,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9]{11}$')][string]$TestPhone,
+    [string]$MysqlPassword = '@@MYSQL_PASSWORD@@',
+    [string]$RedisPassword = '@@REDIS_PASSWORD@@'
+)
+
+$ErrorActionPreference = "Stop"
+$mysql = (Get-Command mysql -ErrorAction SilentlyContinue).Source
+if (-not $mysql) { $mysql = "C:\Program Files\MySQL\MySQL Server 5.7\bin\mysql.exe" }
+$docker = (Get-Command docker -ErrorAction SilentlyContinue).Source
+if (-not $docker) { $docker = "C:\Program Files\Docker\Docker\resources\bin\docker.exe" }
+$previousMysqlPassword = $env:MYSQL_PWD
+# 避免把数据库密码暴露在命令行参数中，也避免 MySQL 的安全警告被 PowerShell 当成异常。
+$env:MYSQL_PWD = $MysqlPassword
+
+function Test-Port([int]$Port) {
+    $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+    return $Port -in $listeners.Port
+}
+
+function Find-RunningContainer([string[]]$Candidates) {
+    foreach ($candidate in $Candidates) {
+        $running = & $docker inspect -f "{{.State.Running}}" $candidate 2>$null
+        if ($LASTEXITCODE -eq 0 -and $running -eq "true") { return $candidate }
+    }
+    throw "找不到运行中的容器：$($Candidates -join ', ')"
+}
+
+function Invoke-GatewayPost([string]$Path, [hashtable]$Body, [string]$Token = "") {
+    $headers = @{}
+    if ($Token) { $headers.Authorization = "Bearer $Token" }
+    return Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000$Path" `
+        -Headers $headers -ContentType "application/json; charset=utf-8" `
+        -Body ($Body | ConvertTo-Json -Compress)
+}
+
+function Assert-Success([string]$Name, $Response) {
+    if (-not $Response.success) {
+        throw "$Name 失败：$($Response.errorCode) $($Response.message)"
+    }
+    Write-Output "$Name=PASS"
+}
+
+$requiredPorts = 3306, 6379, 9042, 9200, 9876, 10911, 8000, 5173
+foreach ($port in $requiredPorts) {
+    if (-not (Test-Port $port)) { throw "依赖端口 $port 未启动，请先运行 scripts\start-local.ps1" }
+}
+
+$cassandraContainer = Find-RunningContainer @("xiaohashu-cassandra", "cassandra5")
+$redisContainer = Find-RunningContainer @("xiaohashu-redis", "redis2")
+$noteId = $null
+$contentUuid = $null
+$token = $null
+$beforeNoteTotal = 0
+
+try {
+    # 本地联调不发送真实短信，直接写入与后端 Jackson 序列化格式一致的测试验证码。
+    $verificationCode = "654321"
+    $verificationKey = "verification_code:$TestPhone"
+    $serializedCode = '"' + $verificationCode + '"'
+    & $docker exec -e "REDISCLI_AUTH=$RedisPassword" $redisContainer `
+        redis-cli SET $verificationKey $serializedCode EX 180 | Out-Null
+
+    $login = Invoke-GatewayPost "/auth/login" @{
+        phone = $TestPhone; code = $verificationCode; type = 1
+    }
+    Assert-Success "LOGIN" $login
+    $token = $login.data
+
+    $profile = Invoke-GatewayPost "/user/user/profile" @{} $token
+    Assert-Success "AUTHENTICATED_PROFILE" $profile
+    if ([long]$profile.data.userId -ne $TestUserId) {
+        throw "网关注入的用户 ID 不正确：$($profile.data.userId)"
+    }
+    Write-Output "GATEWAY_USER_ID=PASS id=$($profile.data.userId)"
+
+    $beforeNoteTotalText = & $mysql '--user=@@MYSQL_USER@@' -N -e `
+        "SELECT COALESCE(note_total,0) FROM xiaohashu.t_user_count WHERE user_id=$TestUserId;" 2>$null
+    if (-not [string]::IsNullOrWhiteSpace($beforeNoteTotalText)) {
+        $beforeNoteTotal = [long]$beforeNoteTotalText
+    }
+
+    $title = "CODEX_E2E_$([DateTimeOffset]::Now.ToUnixTimeMilliseconds())"
+    $content = "Xiaohashu full-stack transaction verification"
+    $publish = Invoke-GatewayPost "/note/note/publish" @{
+        type = 0
+        imgUris = @("https://example.com/codex-e2e.png")
+        title = $title
+        content = $content
+        topicId = $null
+    } $token
+    Assert-Success "PUBLISH_API" $publish
+
+    # 等待事务消息消费者把正文写入 Cassandra，并把作者计数写回 MySQL。
+    for ($i = 0; $i -lt 30 -and -not $noteId; $i++) {
+        Start-Sleep -Seconds 1
+        $row = & $mysql '--user=@@MYSQL_USER@@' -N -e `
+            "SELECT id,content_uuid FROM xiaohashu.t_note WHERE title='$title' ORDER BY id DESC LIMIT 1;" 2>$null
+        if (-not [string]::IsNullOrWhiteSpace($row)) {
+            $parts = $row -split "`t"
+            $noteId = $parts[0]
+            $contentUuid = $parts[1]
+        }
+    }
+    if (-not $noteId) { throw "发布接口成功，但 MySQL 未写入笔记" }
+    Write-Output "MYSQL_NOTE=PASS id=$noteId"
+
+    $cassandraReady = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        $cql = & $docker exec $cassandraContainer cqlsh -e `
+            "SELECT id,content FROM xiaohashu.note_content WHERE id=$contentUuid;" 2>$null
+        if (($cql -join "`n") -match $content) { $cassandraReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (-not $cassandraReady) { throw "Cassandra 未收到笔记正文" }
+    Write-Output "CASSANDRA_CONTENT=PASS"
+
+    $countReady = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        $afterNoteTotalText = & $mysql '--user=@@MYSQL_USER@@' -N -e `
+            "SELECT COALESCE(note_total,0) FROM xiaohashu.t_user_count WHERE user_id=$TestUserId;" 2>$null
+        if ([long]$afterNoteTotalText -eq $beforeNoteTotal + 1) { $countReady = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    if (-not $countReady) { throw "RocketMQ 消费后用户笔记数未增加" }
+    Write-Output "ROCKETMQ_COUNT=PASS before=$beforeNoteTotal after=$afterNoteTotalText"
+
+    $detail = Invoke-GatewayPost "/note/note/detail" @{ id = [long]$noteId }
+    Assert-Success "NOTE_DETAIL" $detail
+    if ($detail.data.title -ne $title -or $detail.data.content -ne $content) {
+        throw "笔记详情聚合结果与发布内容不一致：$($detail.data | ConvertTo-Json -Compress)"
+    }
+
+    $comments = Invoke-GatewayPost "/comment/comment/list" @{ noteId = [long]$noteId; pageNo = 1 }
+    Assert-Success "COMMENT_LIST" $comments
+
+    # Canal 将 MySQL 变更同步到 ES 后，搜索接口应能找到刚发布的标题。
+    $searchReady = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        $search = Invoke-GatewayPost "/search/search/note" @{
+            keyword = $title; type = 0; sort = 0; publishTimeRange = 0; pageNo = 1
+        }
+        if ($search.success -and (($search.data | ConvertTo-Json -Compress) -match [regex]::Escape($title))) {
+            $searchReady = $true
+            break
+        }
+        Start-Sleep -Seconds 1
+    }
+    if (-not $searchReady) { throw "Canal/Elasticsearch 同步后仍无法搜索到新笔记" }
+    Write-Output "CANAL_SEARCH=PASS"
+    Write-Output "E2E_RESULT=PASS"
+}
+catch {
+    Write-Output "E2E_RESULT=FAIL message=$($_.Exception.Message)"
+    exit 1
+}
+finally {
+    # 只删除本脚本创建的唯一标题数据，并恢复测试用户计数，避免污染开发库。
+    if ($contentUuid) {
+        & $docker exec $cassandraContainer cqlsh -e `
+            "DELETE FROM xiaohashu.note_content WHERE id=$contentUuid;" 2>$null | Out-Null
+    }
+    if ($noteId) {
+        & $mysql '--user=@@MYSQL_USER@@' -e `
+            "DELETE FROM xiaohashu.t_note_count WHERE note_id=$noteId; DELETE FROM xiaohashu.t_note WHERE id=$noteId; UPDATE xiaohashu.t_user_count SET note_total=$beforeNoteTotal WHERE user_id=$TestUserId;" 2>$null | Out-Null
+        try { Invoke-RestMethod -Method Delete -Uri "http://127.0.0.1:9200/note/_doc/$noteId" | Out-Null } catch {}
+        & $docker exec -e "REDISCLI_AUTH=$RedisPassword" $redisContainer redis-cli DEL `
+            "count:note:$noteId" "note:published:list:$TestUserId" "user:profile:$TestUserId" | Out-Null
+        Write-Output "E2E_CLEANUP=PASS"
+    }
+    & $docker exec -e "REDISCLI_AUTH=$RedisPassword" $redisContainer `
+        redis-cli DEL "verification_code:$TestPhone" | Out-Null
+    if ($token) {
+        try { Invoke-GatewayPost "/auth/logout" @{} $token | Out-Null } catch {}
+    }
+    if ($null -eq $previousMysqlPassword) {
+        Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue
+    } else {
+        $env:MYSQL_PWD = $previousMysqlPassword
+    }
+}

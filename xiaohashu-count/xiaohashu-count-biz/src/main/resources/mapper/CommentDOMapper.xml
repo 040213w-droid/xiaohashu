@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quanxiaoha.xiaohashu.count.biz.domain.mapper.CommentDOMapper">
+  <update id="updateChildCommentTotal" parameterType="map">
+    update t_comment
+    set child_comment_total = child_comment_total + #{count}, update_time = now()
+    where id = #{parentId} and level = 1
+  </update>
+
+  <update id="updateLikeTotalByCommentId" parameterType="map">
+    update t_comment
+    set like_total = like_total + #{count}, update_time = now()
+    where id = #{commentId}
+  </update>
+</mapper>

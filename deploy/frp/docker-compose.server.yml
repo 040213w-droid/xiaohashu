@@ -1,0 +1,10 @@
+services:
+  frps:
+    image: fatedier/frps:v0.61.2
+    container_name: xiaohashu-frps
+    restart: unless-stopped
+    network_mode: host
+    command: ["-c", "/opt/frps/frps.toml"]
+    volumes:
+      - ./frps.toml:/opt/frps/frps.toml:ro
+      - ./logs:/var/log/frp

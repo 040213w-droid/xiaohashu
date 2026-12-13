@@ -1,0 +1,9 @@
+services:
+  sentinel-dashboard:
+    image: bladex/sentinel-dashboard:1.8.8
+    container_name: xiaohashu-sentinel-dashboard
+    restart: unless-stopped
+    ports:
+      - "8060:8858"
+    environment:
+      - TZ=Asia/Shanghai

@@ -1,0 +1,8 @@
+server:
+    port: 8081
+
+spring:
+  profiles:
+      active: dev #默认dev
+storage:
+    type: minio #对象存储类型

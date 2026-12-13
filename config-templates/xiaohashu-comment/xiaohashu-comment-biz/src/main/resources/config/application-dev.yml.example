@@ -1,0 +1,68 @@
+spring:
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: '@@REDIS_PASSWORD@@'
+      database: 0
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 5s
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver # 指定数据库驱动类
+    # 数据库连接信息
+    url: jdbc:mysql://127.0.0.1:3306/xiaohashu?useUnicode=true&characterEncoding=utf-8&autoReconnect=true&useSSL=false&serverTimezone=Asia/Shanghai
+    username: '@@MYSQL_USER@@'
+    password: '@@MYSQL_PASSWORD@@'
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid: # Druid 连接池
+      initial-size: 5 # 初始化连接池大小
+      min-idle: 5 # 最小连接池数量
+      max-active: 20 # 最大连接池数量
+      max-wait: 60000 # 连接时最大等待时间（单位：毫秒）
+      test-while-idle: true
+      time-between-eviction-runs-millis: 60000 # 每隔多久检测一次需要关闭的空闲连接
+      min-evictable-idle-time-millis: 300000 # 连接在池中的最小生存时间（毫秒）
+      max-evictable-idle-time-millis: 900000 # 连接在池中的最大生存时间（毫秒）
+      validation-query: SELECT 1 FROM DUAL # 测试连接是否可用的 SQL
+      test-on-borrow: false
+      test-on-return: false
+      pool-prepared-statements: false
+      web-stat-filter:
+        enabled: true
+      stat-view-servlet:
+        enabled: true
+        url-pattern: /druid/* # Druid 监控后台访问路径
+        login-username: admin # Druid 监控后台用户名
+        login-password: '@@DRUID_PASSWORD@@'
+      filter:
+        config:
+          enabled: true
+        stat:
+          enabled: true
+          log-slow-sql: true # 开启慢 SQL 记录
+          slow-sql-millis: 2000 # 执行超过 2 秒视为慢 SQL
+          merge-sql: true
+        wall: # SQL 防火墙
+          config:
+            multi-statement-allow: true
+
+logging:
+  level:
+    com.quanxiaoha.xiaohashu.comment.biz.domain.mapper: debug
+
+
+rocketmq:
+  name-server: 127.0.0.1:9876 # name server 地址
+  producer:
+    group: xiaohashu_group
+    send-message-timeout: 3000 # 消息发送超时时间，默认 3s
+    retry-times-when-send-failed: 0 # 同步发送消息失败后，重试的次数
+    retry-times-when-send-async-failed: 0 # 异步发送消息失败后，重试的次数
+    max-message-size: 4096 # 消息最大大小（单位：字节）
+  consumer:
+    group: xiaohashu_group
+    pull-batch-size: 5 # 每次拉取的最大消息数

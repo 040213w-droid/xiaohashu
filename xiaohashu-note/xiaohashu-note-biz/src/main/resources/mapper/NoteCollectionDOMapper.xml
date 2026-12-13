@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quanxiaoha.xiaohashu.note.biz.domain.mapper.NoteCollectionDOMapper">
+
+    <select id="selectCountByUserIdAndNoteId" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_note_collection
+        WHERE user_id = #{userId}
+          AND note_id = #{noteId}
+          AND `status` = 1
+        LIMIT 1
+    </select>
+
+    <select id="selectNoteIdsByUserId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        SELECT note_id
+        FROM t_note_collection
+        WHERE user_id = #{userId}
+          AND `status` = 1
+    </select>
+
+    <select id="selectRecentByUserId"
+            resultType="com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteCollectionDO">
+        SELECT note_id AS noteId,
+               create_time AS createTime
+        FROM t_note_collection
+        WHERE user_id = #{userId}
+          AND `status` = 1
+        ORDER BY create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertOrUpdate"
+            parameterType="com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteCollectionDO">
+        INSERT INTO t_note_collection (user_id, note_id, create_time, `status`)
+        VALUES (#{userId}, #{noteId}, #{createTime}, #{status})
+        ON DUPLICATE KEY UPDATE
+            create_time = #{createTime},
+            `status` = #{status}
+    </insert>
+
+</mapper>

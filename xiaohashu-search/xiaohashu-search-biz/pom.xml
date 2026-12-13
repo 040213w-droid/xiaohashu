@@ -1,0 +1,28 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.quanxiaoha.xiaohashu.search</groupId>
+        <artifactId>xiaohashu-search</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <groupId>com.quanxiaoha.xiaohashu.search.biz</groupId>
+    <artifactId>xiaohashu-search-biz</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency><groupId>com.quanxiaoha</groupId><artifactId>xiaohashu-search-api</artifactId></dependency>
+
+        <!-- Canal 回查完整索引数据所需的持久层依赖 -->
+        <dependency><groupId>org.mybatis.spring.boot</groupId><artifactId>mybatis-spring-boot-starter</artifactId></dependency>
+        <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId></dependency>
+        <dependency><groupId>com.alibaba</groupId><artifactId>druid-spring-boot-3-starter</artifactId></dependency>
+
+        <!-- Canal Client 主动拉取 MySQL Binlog -->
+        <dependency><groupId>com.alibaba.otter</groupId><artifactId>canal.client</artifactId></dependency>
+        <dependency><groupId>com.alibaba.otter</groupId><artifactId>canal.common</artifactId></dependency>
+        <dependency><groupId>com.alibaba.otter</groupId><artifactId>canal.protocol</artifactId></dependency>
+    </dependencies>
+</project>

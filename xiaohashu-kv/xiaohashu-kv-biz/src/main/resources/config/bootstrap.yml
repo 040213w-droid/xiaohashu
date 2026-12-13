@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: xiaohashu-kv
+  profiles:
+    active: dev
+  cloud:
+    nacos:
+      config:
+        server-addr: http://127.0.0.1:8848
+        prefix: ${spring.application.name}
+        group: DEFAULT_GROUP
+        namespace: f23f595c-598b-4874-b141-f8bb19e281fb
+        file-extension: yaml
+        refresh-enabled: true
+      discovery:
+        enabled: true
+        group: DEFAULT_GROUP
+        namespace: f23f595c-598b-4874-b141-f8bb19e281fb
+        server-addr: 127.0.0.1:8848

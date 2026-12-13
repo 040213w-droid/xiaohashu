@@ -1,0 +1,15 @@
+# FRP 本地客户端配置模板；serverAddr 和 token 必须与公网服务端匹配。
+serverAddr = "example.com"
+serverPort = 7000
+
+auth.method = "token"
+auth.token = "REPLACE_WITH_SHARED_RANDOM_TOKEN"
+log.level = "warn"
+log.to = "/var/log/frp/frpc.log"
+
+[[proxies]]
+name = "xiaohashu-gateway"
+type = "tcp"
+localIP = "host.docker.internal"
+localPort = 8000
+remotePort = 8000

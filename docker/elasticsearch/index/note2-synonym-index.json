@@ -1,0 +1,50 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 1,
+    "analysis": {
+      "filter": {
+        "custom_synonym_filter": {
+          "type": "synonym",
+          "synonyms_path": "analysis-ik/custom/synonyms.txt"
+        }
+      },
+      "analyzer": {
+        "ik_synonym_smart": {
+          "type": "custom",
+          "tokenizer": "ik_smart",
+          "filter": ["custom_synonym_filter"]
+        },
+        "ik_synonym_max_word": {
+          "type": "custom",
+          "tokenizer": "ik_max_word",
+          "filter": ["custom_synonym_filter"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "id": {"type": "long"},
+      "cover": {"type": "keyword"},
+      "title": {
+        "type": "text",
+        "analyzer": "ik_synonym_max_word",
+        "search_analyzer": "ik_synonym_smart"
+      },
+      "topic": {
+        "type": "text",
+        "analyzer": "ik_synonym_max_word",
+        "search_analyzer": "ik_synonym_smart"
+      },
+      "creator_nickname": {"type": "keyword"},
+      "creator_avatar": {"type": "keyword"},
+      "type": {"type": "integer"},
+      "create_time": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss"},
+      "update_time": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss"},
+      "like_total": {"type": "integer"},
+      "collect_total": {"type": "integer"},
+      "comment_total": {"type": "integer"}
+    }
+  }
+}

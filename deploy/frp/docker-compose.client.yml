@@ -1,0 +1,9 @@
+services:
+  frpc:
+    image: fatedier/frpc:v0.61.2
+    container_name: xiaohashu-frpc
+    restart: unless-stopped
+    command: ["-c", "/opt/frpc/frpc.toml"]
+    volumes:
+      - ./frpc.toml:/opt/frpc/frpc.toml:ro
+      - ./logs:/var/log/frp

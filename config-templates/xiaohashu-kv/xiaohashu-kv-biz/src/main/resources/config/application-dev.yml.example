@@ -1,0 +1,14 @@
+spring:
+  cassandra:
+    keyspace-name: xiaohashu
+    contact-points: 127.0.0.1
+    port: 9042
+    # 本地开发时根据实体补建缺失表；Keyspace 由 deploy/local-middleware 初始化。
+    schema-action: CREATE_IF_NOT_EXISTS
+
+# RocketMQ 事务消息在 MySQL 提交后才会投递到 KV 服务。
+rocketmq:
+  name-server: 127.0.0.1:9876
+  consumer:
+    group: xiaohashu_group
+    pull-batch-size: 5

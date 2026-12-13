@@ -1,0 +1,23 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-comment</artifactId>
+        <!-- 与本地父模块的实际版本保持一致。 -->
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>xiaohashu-comment-api</artifactId>
+    <packaging>jar</packaging>
+    <name>${project.artifactId}</name>
+    <description>RPC 层，供其他服务调用</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.quanxiaoha</groupId>
+            <!-- 教程早期写作 xiaoha-common，本项目最终模块名为 xiaohashu-common。 -->
+            <artifactId>xiaohashu-common</artifactId>
+        </dependency>
+    </dependencies>
+</project>
